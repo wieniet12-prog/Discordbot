@@ -6,6 +6,28 @@ const {
     EmbedBuilder
 } = require("discord.js");
 
+const express = require("express");
+
+// ======================
+// EXPRESS (RENDER WEB SERVICE)
+// ======================
+
+const app = express();
+
+app.get("/", (req, res) => {
+    res.status(200).send("FloppyPaste Bot is online!");
+});
+
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+    console.log(`🌐 Webserver draait op poort ${PORT}`);
+});
+
+// ======================
+// DISCORD CLIENT
+// ======================
+
 const client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
@@ -28,7 +50,7 @@ const PROTECTED_USERS = [
 // Rol die links mag sturen
 const LINK_BYPASS_ROLE = "1511383212817907914";
 
-// Kanaal waar de opstart-embed gestuurd wordt
+// Kanaal waar de embed gestuurd wordt
 const CHANNEL_ID = "1511111161834111085";
 
 // Link detectie
@@ -57,44 +79,43 @@ client.once("ready", async () => {
     try {
         const channel = await client.channels.fetch(CHANNEL_ID);
 
-        if (!channel) return;
+        if (channel) {
+            const embed = new EmbedBuilder()
+                .setColor("#5865F2")
+                .setTitle("🚀 FloppyPaste Market")
+                .setURL("https://floppypaste.nl")
+                .setDescription(
+                    [
+                        "**Welkom bij FloppyPaste!**",
+                        "",
+                        "🛒 Goedkope Nitro & Server Boosts",
+                        "⚡ Snelle levering",
+                        "🔒 Veilige service",
+                        "",
+                        "🌐 Website",
+                        "https://floppypaste.nl",
+                        "",
+                        "💬 Discord",
+                        "https://discord.gg/floppypaste"
+                    ].join("\n")
+                )
+                .setThumbnail("https://floppypaste.nl/logo.webp")
+                .setFooter({
+                    text: "FloppyPaste.nl"
+                })
+                .setTimestamp();
 
-        const embed = new EmbedBuilder()
-            .setColor("#5865F2")
-            .setTitle("🚀 FloppyPaste Market")
-            .setURL("https://floppypaste.nl")
-            .setDescription(
-                [
-                    "**Welkom bij FloppyPaste!**",
-                    "",
-                    "🛒 Goedkope Nitro & Server Boosts",
-                    "⚡ Snelle levering",
-                    "🔒 Veilige service",
-                    "",
-                    "🌐 Website",
-                    "https://floppypaste.nl",
-                    "",
-                    "💬 Discord",
-                    "https://discord.gg/floppypaste"
-                ].join("\n")
-            )
-            .setThumbnail("https://floppypaste.nl/logo.webp")
-            .setFooter({
-                text: "FloppyPaste.nl"
-            })
-            .setTimestamp();
-
-        await channel.send({
-            embeds: [embed]
-        });
-
+            await channel.send({
+                embeds: [embed]
+            });
+        }
     } catch (error) {
-        console.error("Embed fout:", error.message);
+        console.error("⚠️ Embed fout:", error);
     }
 });
 
 // ======================
-// BERICHTEN CONTROLEREN
+// BERICHTEN
 // ======================
 
 client.on("messageCreate", async (message) => {
@@ -132,7 +153,7 @@ client.on("messageCreate", async (message) => {
     }
 
     // ======================
-    // BESCHERMDE USERS TAGGEN
+    // BESCHERMDE GEBRUIKERS
     // ======================
 
     const taggedProtectedUser = message.mentions.users.some(user =>
@@ -169,11 +190,16 @@ client.on("messageCreate", async (message) => {
 });
 
 // ======================
-// ERROR HANDLERS
+// ERROR HANDLING
 // ======================
 
-process.on("unhandledRejection", console.error);
-process.on("uncaughtException", console.error);
+process.on("unhandledRejection", (error) => {
+    console.error("Unhandled Rejection:", error);
+});
+
+process.on("uncaughtException", (error) => {
+    console.error("Uncaught Exception:", error);
+});
 
 // ======================
 // LOGIN
