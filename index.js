@@ -28,58 +28,68 @@ const PROTECTED_USERS = [
 // Rol die links mag sturen
 const LINK_BYPASS_ROLE = "1511383212817907914";
 
-// Kanaal waar de embed gestuurd wordt bij opstarten
+// Kanaal waar de opstart-embed gestuurd wordt
 const CHANNEL_ID = "1511111161834111085";
 
 // Link detectie
-const LINK_REGEX = /(https?:\/\/[^\s]+)|(www\.[^\s]+)|(discord\.gg\/[^\s]+)/gi;
+const LINK_REGEX =
+    /(https?:\/\/\S+|www\.\S+|discord\.gg\/\S+|discord\.com\/invite\/\S+)/i;
 
 // ======================
 // READY
 // ======================
 
-client.on("ready", async () => {
+client.once("ready", async () => {
     console.log(`✅ ${client.user.tag} is online!`);
 
     // Status
-    client.user.setActivity("FloppyPaste.nl", {
-        type: ActivityType.Watching
+    client.user.setPresence({
+        activities: [
+            {
+                name: "FloppyPaste.nl",
+                type: ActivityType.Watching
+            }
+        ],
+        status: "online"
     });
 
     // Opstart embed
     try {
         const channel = await client.channels.fetch(CHANNEL_ID);
 
-        if (channel) {
-            const embed = new EmbedBuilder()
-                .setColor("#5865F2")
-                .setTitle("🚀 FloppyPaste")
-                .setURL("https://floppypaste.nl")
-                .setDescription(
-                    [
-                        "**Welkom bij FloppyPaste!**",
-                        "",
-                        "🛒 Goedkope Nitro & Server Boosts",
-                        "⚡ Snelle levering",
-                        "🔒 Veilige service",
-                        "",
-                        "🌐 **Website**",
-                        "https://floppypaste.nl",
-                        "",
-                        "💬 **Discord Server**",
-                        "https://discord.gg/floppypaste"
-                    ].join("\n")
-                )
-                .setThumbnail("https://floppypaste.nl/logo.webp")
-                .setFooter({
-                    text: "FloppyPaste Market"
-                })
-                .setTimestamp();
+        if (!channel) return;
 
-            await channel.send({ embeds: [embed] });
-        }
+        const embed = new EmbedBuilder()
+            .setColor("#5865F2")
+            .setTitle("🚀 FloppyPaste Market")
+            .setURL("https://floppypaste.nl")
+            .setDescription(
+                [
+                    "**Welkom bij FloppyPaste!**",
+                    "",
+                    "🛒 Goedkope Nitro & Server Boosts",
+                    "⚡ Snelle levering",
+                    "🔒 Veilige service",
+                    "",
+                    "🌐 Website",
+                    "https://floppypaste.nl",
+                    "",
+                    "💬 Discord",
+                    "https://discord.gg/floppypaste"
+                ].join("\n")
+            )
+            .setThumbnail("https://floppypaste.nl/logo.webp")
+            .setFooter({
+                text: "FloppyPaste.nl"
+            })
+            .setTimestamp();
+
+        await channel.send({
+            embeds: [embed]
+        });
+
     } catch (error) {
-        console.log("⚠️ Opstart-embed niet verstuurd:", error.message);
+        console.error("Embed fout:", error.message);
     }
 });
 
@@ -102,16 +112,19 @@ client.on("messageCreate", async (message) => {
 
         if (!hasBypassRole) {
 
-            await message.delete().catch(() => {});
+            try {
+                await message.delete();
 
-            const warning = await message.channel.send({
-                content: `🚫 ${message.author}, je mag geen links sturen.`
-            }).catch(() => null);
+                const warning = await message.channel.send({
+                    content: `🚫 ${message.author}, je mag geen links sturen.`
+                });
 
-            if (warning) {
-                setTimeout(() => {
-                    warning.delete().catch(() => {});
+                setTimeout(async () => {
+                    await warning.delete().catch(() => {});
                 }, 5000);
+
+            } catch (error) {
+                console.error("Link blokkeren mislukt:", error);
             }
 
             return;
@@ -128,11 +141,10 @@ client.on("messageCreate", async (message) => {
 
     if (taggedProtectedUser) {
 
-        await message.reply({
-            content: "🚫 Jij mag deze persoon niet taggen."
-        }).catch(() => {});
-
         try {
+            await message.reply({
+                content: "🚫 Jij mag deze persoon niet taggen."
+            });
 
             const member = await message.guild.members.fetch(
                 message.author.id
@@ -155,6 +167,13 @@ client.on("messageCreate", async (message) => {
         }
     }
 });
+
+// ======================
+// ERROR HANDLERS
+// ======================
+
+process.on("unhandledRejection", console.error);
+process.on("uncaughtException", console.error);
 
 // ======================
 // LOGIN
